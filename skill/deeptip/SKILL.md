@@ -3,7 +3,7 @@ name: deeptip
 description: DeepTip, explanation windows with depth - the nested, pinnable tooltips of Paradox games (Crusader Kings III, Victoria 3, Europa Universalis V), with one JSON glossary per language and [[key]] links between entries. Use whenever the user asks for DeepTip, DeepTooltip, 3DTooltip, DimTip, nested tooltips, tooltips in tooltips, Paradox-style tooltips, Erklärfenster or verschachtelte Tooltips, hover explanations, an in-app glossary or encyclopedia, or wants UI elements explained in depth in any language, framework or engine - web (TypeScript, React, Vue, Svelte, Angular, jQuery, Bootstrap, Blazor, Electron, Tauri, WordPress), desktop (WPF, WinForms, MAUI, Avalonia, Qt, GTK, Swing, JavaFX, Compose, SwiftUI, Tkinter, Kivy, ImGui, egui, Gio), mobile (Flutter, Android, iOS, React Native), games and mods (Unity, Unreal, Godot, Bevy, GameMaker, LÖVE, Ren'Py, Phaser, RPG Maker, Roblox, Minecraft, Valheim) and terminals (Ratatui, Textual, Bubble Tea). Also for writing, translating or checking DeepTip glossary files.
 license: MIT
 metadata:
-  version: "1.1.0"
+  version: "1.1.1"
   source: "https://github.com/gorduan/DeepTip"
 ---
 
