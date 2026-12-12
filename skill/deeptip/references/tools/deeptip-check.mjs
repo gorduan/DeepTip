@@ -138,10 +138,12 @@ if (baseMap) {
 }
 
 /* ---------------------------------------------------------------- source scan */
-// Files: markup, templates and data (TEXT), the languages of the first guides (OLD) and those of the later guides (CODE).
-// [[key]] counts anywhere in TEXT and OLD files (as it always did) but only inside a one-line string literal in CODE
-// files, where [[x]] is also a nested array, a C++ attribute ([[nodiscard]]), a Swift type or a Lua string.
-const TEXT = [".html", ".htm", ".svelte", ".vue", ".cshtml", ".razor", ".json", ".php", ".erb", ".twig", ".jinja", ".j2", ".astro", ".xaml", ".axaml", ".uxml", ".fxml", ".ui"];
+// Files: markup and templates (TEXT), data (DATA), the languages of the first guides (OLD) and those of the later
+// guides (CODE). [[key]] counts anywhere in TEXT and OLD files (as it always did) but only inside a one-line string
+// literal in DATA and CODE files, where [[x]] is also a nested array ([[0]] in JSON), a C++ attribute ([[nodiscard]]),
+// a Swift type or a Lua string.
+const TEXT = [".html", ".htm", ".svelte", ".vue", ".cshtml", ".razor", ".php", ".erb", ".twig", ".jinja", ".j2", ".astro", ".xaml", ".axaml", ".uxml", ".fxml", ".ui"];
+const DATA = [".json"];
 const OLD = [".js", ".mjs", ".ts", ".tsx", ".jsx", ".gd", ".cs", ".py"];
 const CODE = [".dart", ".kt", ".kts", ".swift", ".java", ".go", ".rs", ".c", ".h", ".cpp", ".cc", ".cxx", ".hpp", ".hh", ".lua", ".luau", ".gml", ".rpy", ".qml", ".tscn"];
 const JS = [".js", ".mjs", ".ts", ".tsx", ".jsx"];
@@ -153,14 +155,15 @@ const SKIP_DIRS = new Set(["node_modules", "bower_components", "dist", "build", 
 const OWN_FILES = /^(?:deeptip(?:\.min)?\.(?:js|d\.ts)|DeepTip\.js|jquery\.deeptip(?:\.min)?\.js|deeptip-phaser(?:\.min)?\.js)$/;
 const LINK = /\[\[([A-Za-z0-9_.-]+)(?:\|[^\]]*)?\]\]/g;
 const STRING = /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g;
-// Marks whose key is the first group. "weak": a generic name that other code uses too (how it is reported: see the scan).
+// Marks whose key is the first group (or the group named by "group"). "weak": a generic name that other code uses too (how it is reported: see the scan).
 const MARKS = [
   { re: /(?:data-deeptip|data-dt-key)\s*=\s*\{?\s*["'`]([^"'`{}$]+)["'`]/g }, // web; JSX data-deeptip={"key"}
-  { re: /data-deeptip\s*=\s*"\s*'([A-Za-z0-9_.-]+)'\s*"/g }, // Vue :data-deeptip="'key'"
+  { re: /data-deeptip\s*=\s*"\s*(['`])([A-Za-z0-9_.-]+)\1\s*"/g, group: 2 }, // Vue :data-deeptip="'key'", :data-deeptip="`key`"
+  { re: /data-deeptip\s*=\s*'\s*(["`])([A-Za-z0-9_.-]+)\1\s*'/g, group: 2 }, // Vue :data-deeptip='"key"'
   { re: /<[A-Za-z][\w-]*\b[^<>;{}]*?\sdeeptip\s*=\s*"([A-Za-z0-9_.-]+)"/g, in: [".html", ".htm", ".ts"] }, // Angular directive deeptip="key"
   { re: /\[(?:deeptip|attr\.data-deeptip)\]\s*=\s*"\s*'([A-Za-z0-9_.-]+)'\s*"/g }, // Angular [deeptip]="'key'", [attr.data-deeptip]="'key'"
   { re: /\.deeptip\(\s*\{[^{}]*?\bkey\s*:\s*["'`]([A-Za-z0-9_.-]+)["'`]/g }, // jQuery .deeptip({ key: "key" })
-  { re: /\\{1,2}DT\[([A-Za-z0-9_.-]+)(?:\|[^\]]*)?\]/g }, // RPG Maker MZ \DT[key] in texts (\\DT[…] in its JSON data)
+  { re: /\\{1,2}DT\[\s*([A-Za-z0-9_.-]+)\s*(?:\|[^\]]*)?\]/g }, // RPG Maker MZ \DT[key], \DT[ key |text] in texts (\\DT[…] in its JSON data); the plugin trims the key
   { re: /<DeepTip:\s*([A-Za-z0-9_.-]+)\s*>/g }, // RPG Maker MZ note tag
   { re: /\bDeepTip\.Key\s*=\s*"([^"{}]+)"/g }, // XAML (WPF, Avalonia, .NET MAUI) dt:DeepTip.Key="key"
   { re: /\bDeepTip\.key\s*:\s*["']([A-Za-z0-9_.-]+)["']/g }, // QML DeepTip.key: "key"
@@ -272,10 +275,10 @@ function keysInSource(src, ext) {
   const found = [];
   const at = (key, index, weak) => key != null && KEY_RE.test(key.trim()) && found.push({ key: key.trim(), index, weak: !!weak });
   const applies = (spec) => !spec.in || spec.in.includes(ext);
-  if (CODE.includes(ext)) {
+  if (CODE.includes(ext) || DATA.includes(ext)) {
     for (const s of src.matchAll(STRING)) for (const m of s[0].matchAll(LINK)) at(m[1], s.index + m.index);
   } else for (const m of src.matchAll(LINK)) at(m[1], m.index);
-  for (const spec of MARKS.filter(applies)) for (const m of src.matchAll(spec.re)) at(m[1], m.index, spec.weak);
+  for (const spec of MARKS.filter(applies)) for (const m of src.matchAll(spec.re)) at(m[spec.group ?? 1], m.index, spec.weak);
   for (const spec of CALLS.filter(applies)) {
     for (const m of src.matchAll(spec.re)) {
       const args = callArgs(src, m.index + m[0].length - 1);
@@ -287,7 +290,7 @@ function keysInSource(src, ext) {
 
 if (opt.scan.length) {
   const used = new Map(); // key -> { where (first place), strong }
-  const exts = new Set([...TEXT, ...OLD, ...CODE]);
+  const exts = new Set([...TEXT, ...DATA, ...OLD, ...CODE]);
   const isFramework = (dir) => {
     try {
       return typeof JSON.parse(readFileSync(join(dir, "deeptip.json"), "utf8")).kind === "string";

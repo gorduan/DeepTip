@@ -114,6 +114,8 @@ test("deeptip-check --scan: the marking calls of the guides, without false posit
   const dir = mkdtempSync(join(tmpdir(), "deeptip-scan-"));
   const files = {
     "web/index.html": `<b data-deeptip="t.web">x</b> [[t.link|y]] <button deeptip="t.ng">?</button> <i [attr.data-deeptip]="'t.ng_attr'">?</i>`,
+    "web/App.vue": `<b :data-deeptip=" 't.vue' ">a</b> <b :data-deeptip='"t.vue_rev"'>b</b> <b :data-deeptip="\`t.vue_tick\`">c</b>`,
+    "mz/data/Items.json": `{"values":[[0]],"rows":[[1,2]],"message":"Buy \\\\DT[ t.mz_space |Cart] or see [[t.json_link]]"}`,
     "web/main.js": `$("#a").deeptip("t.jq"); $("#a").deeptip("open"); $("#a").deeptip("text", "x"); $("l").deeptip({ key: "t.jq_obj" });\n` +
       `tips.explain(castle, "t.phaser"); performance.mark("t.no_perf");`,
     "rn/App.tsx": `const tip = useDeepTip("t.rn");`,
@@ -156,7 +158,7 @@ test("deeptip-check --scan: the marking calls of the guides, without false posit
       .findings.filter((f) => f.level === "error")
       .map((f) => /key "([^"]+)"/.exec(f.msg)?.[1])
       .sort();
-    const expected = ["t.web", "t.link", "t.ng", "t.ng_attr", "t.jq", "t.jq_obj", "t.phaser", "t.rn", "t.kt", "t.kt_text", "t.swift", "t.uikit",
+    const expected = ["t.web", "t.link", "t.ng", "t.ng_attr", "t.vue", "t.vue_rev", "t.vue_tick", "t.mz_space", "t.json_link", "t.jq", "t.jq_obj", "t.phaser", "t.rn", "t.kt", "t.kt_text", "t.swift", "t.uikit",
       "t.flutter", "t.xaml", "t.uitk", "t.qt", "t.unreal", "t.imgui", "t.gtk", "t.qml", "t.swing", "t.fx", "t.py", "t.py_prop", "t.gd", "t.tscn",
       "t.rs", "t.tea", "t.gio", "t.love", "t.gml", "t.renpy", "t.renpy_term", "t.wp", "t.blade", "t.rails"];
     assert.deepEqual(reported, expected.sort());
